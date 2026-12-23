@@ -1,0 +1,41 @@
+# The status page (https://microworker-app.github.io/microworker/): status/check.mjs checks microworker.app from GitHub's
+# servers about every 5 minutes and publishes the page with GitHub Pages. Nothing is committed: the history lives in the
+# published history.json. Needs Settings → Pages → Source: "GitHub Actions".
+# GitHub pauses scheduled workflows in a public repository after 60 days without a commit: push something, or press
+# "Enable workflow" under Actions.
+name: Status
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['status/**', '.github/workflows/status.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: status
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: node status/check.mjs _site "${{ steps.pages.outputs.base_url }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
