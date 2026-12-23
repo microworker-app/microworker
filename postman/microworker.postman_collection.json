@@ -1,0 +1,2422 @@
+{
+  "info": {
+    "_postman_id": "acb44250-37f6-58e4-965f-8b996db79abe",
+    "name": "Microworker API",
+    "description": "Post a task from your own server: real people do it, our checks decide each proof, and you pay only for approved work.\n\n## Quickstart\n\nThree calls. Make a key at https://microworker.app/developers/ and keep it on your server.\n\n```bash\nAPI=https://microworker.app/api/v1\nAUTH=\"Authorization: Bearer $MW_KEY\"\n\n# 1. Check the key\ncurl $API/me -H \"$AUTH\"\n\n# 2. Post a task and pay for it in one call.\n#    \"dry_run\": true checks everything and\n#    charges nothing: remove it to post.\ncurl -X POST $API/tasks -H \"$AUTH\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\": \"Screenshot our home page\",\n  \"instructions\": \"1. Open https://example.com\\n2. Screenshot it\",\n  \"proofs\": [{\"type\": \"screenshot\", \"note\": \"Our home page\"}],\n  \"reward_minor\": 5, \"slots_total\": 20,\n  \"fund\": true, \"dry_run\": true}'\n\n# 3. Read the proofs as they arrive\ncurl \"$API/submissions?limit=20\" -H \"$AUTH\"\n```\n\nThat task costs $1.00 for the workers + $0.10 fee = **$1.10**. Proofs are checked and paid automatically. The 8 calls most integrations need are under **Start here** (Basics) below.\n\n## Guide\n\n[Authentication](https://microworker.app/api-docs/guide/#authentication) \u00b7 [Amounts and fees](https://microworker.app/api-docs/guide/#amounts-and-fees) \u00b7 [Checks, codes and instant review](https://microworker.app/api-docs/guide/#checks-codes-and-instant-review) \u00b7 [Limits and errors](https://microworker.app/api-docs/guide/#limits-and-errors) \u00b7 [Safe retries](https://microworker.app/api-docs/guide/#safe-retries) \u00b7 [Test for free](https://microworker.app/api-docs/guide/#test-it-for-free) \u00b7 [Webhooks](https://microworker.app/api-docs/guide/#webhooks-and-postbacks) \u00b7 [Proof lifecycle](https://microworker.app/api-docs/guide/#proof-lifecycle)\n\n## More\n\n[Error codes](https://microworker.app/api-docs/errors/) \u00b7 [Client libraries](https://microworker.app/api-docs/sdk/) \u00b7 [AI assistants (MCP)](https://microworker.app/api-docs/mcp/) \u00b7 [Versions and retiring features](https://microworker.app/api-docs/deprecation/)\n\nDocumentation: https://microworker.app/developers/\nOpenAPI: https://microworker.app/api/v1/openapi.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://microworker.app/api/v1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "id": "d697cf7b-6b4d-5cdd-b40a-0ff081698f8b",
+      "name": "Account",
+      "item": [
+        {
+          "id": "898f8da0-6613-5e12-99ba-ec43cf81dddc",
+          "name": "The account and key making this call",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "The account and key making this call\n\nWho the key belongs to, the scopes it carries and its rate limits. Every key has `read`, so this is a cheap way to check that a key works.\n\nKey scope: `read`.\n\noperationId: `getMe`"
+          },
+          "response": []
+        },
+        {
+          "id": "62bdf7e2-edf2-5ed2-9249-8532652a22ce",
+          "name": "Your API usage: each key's calls by day",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usage"
+              ]
+            },
+            "description": "Your API usage: each key's calls by day\n\nHow much each of your keys is used, by UTC day: `calls` is every request the key made (refused ones too \u2014 a missing scope, an address the API does not have, a rate limit), `writes` the ones that were not GET or HEAD, `errors` the ones answered with a status of 400 or more. A request with no key or a wrong one belongs to no key and is not counted.\n\n`key` is the key making this call, `keys` every key of your account (a revoked one with its `revoked_at`), `account` the totals of all of them. `today`, `last_7_days` and `last_30_days` include today; `days` is the last 14 UTC days, oldest first, a day without calls as zeros. Counts are kept for 120 days.\n\n`writes_this_hour` of `write_limit_per_hour` (3000) is what the key used of its write limit in the limit's current hour; past it, writes answer 429 `too_many_attempts` until the hour is over. `account.write_limit_per_hour` is what your own writes on the website may use an hour.\n\nWhy calls failed: each key's `usage.error_codes` lists the error codes its failed calls were answered with \u2014 the `error` of the answer, most frequent first, at most 5 \u2014 for `last_7_days` and `last_30_days` (today included). A code is only a code and a count: nothing of the request is kept. Codes are counted from when this field first appeared; an error counted before that is in `errors` only. `error_codes` is `null` while the counter is switched off for maintenance.\n\nKey scope: `read`.\n\noperationId: `getUsage`"
+          },
+          "response": []
+        },
+        {
+          "id": "32e27ba8-d135-5871-a7a2-63612cceb24a",
+          "name": "Your account's stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats"
+              ]
+            },
+            "description": "Your account's stats\n\nWhat your profile shows: the tasks you funded (`jobs_posted`) and those live now (`live_jobs`), the proofs paid on them (`proofs_paid`) and how many workers and countries they came from, the share of decided proofs that were accepted (`approved_pct` \u2014 null until 5 were decided) and the proofs paid each of the last 7 days (`week`). Never money.\n\nKey scope: `read`.\n\noperationId: `getStats`"
+          },
+          "response": []
+        },
+        {
+          "id": "15839944-ecf7-585a-bcf3-fe393234258f",
+          "name": "Task categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "description": "Task categories\n\nThe `id`s accepted as `category_id` when creating a task.\n\nKey scope: `read`.\n\noperationId: `listCategories`"
+          },
+          "response": []
+        },
+        {
+          "id": "97d95758-516b-5c38-89fe-abeb7e742adb",
+          "name": "Is the API up? (no key needed)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Is the API up? (no key needed)\n\nAnswers `{ \"ok\": true, \"ts\": <milliseconds> }` while the API is up. No key, no limits beyond the usual.\n\noperationId: `getHealth`"
+          },
+          "response": []
+        },
+        {
+          "id": "400db977-417f-5232-8be2-fd6647722f1d",
+          "name": "Fees, minimums and switches (no key needed)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/version",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "version"
+              ]
+            },
+            "description": "Fees, minimums and switches (no key needed)\n\nThe platform's current figures \u2014 the fee, the reward floor, the job minimum, the deposit minimum, which features are on \u2014 as the website reads them. The same answer as https://microworker.app/api/version.\n\noperationId: `getVersion`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "4ad01b8a-8fab-52ad-bc04-ba1dd9b1652a",
+      "name": "Pricing",
+      "item": [
+        {
+          "id": "79607a11-4f52-5be0-9389-7b83107cf875",
+          "name": "Recommend a reward per worker",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pricing/guide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pricing",
+                "guide"
+              ]
+            },
+            "description": "Recommend a reward per worker\n\nWhat similar work pays, from the posting itself: what it asks for (tests, surveys, data work, short videos, sign-ups, installs, social media actions\u2026), how many steps and proofs it has, a duration it states, where workers must be, the devices they must be on, and whether it is only for your own workers. Screenshot and file proofs include estimated capture/upload handling, even for the first proof and on duration-based recommendations; text, URLs and copied codes have no media handling premium. Every factor comes back in `reasons`. A recommendation only \u2014 you set the price, from the floor (`floor_minor`) up. The same guide is on the website's Post a task page.\n\nKey scope: `read`.\n\noperationId: `priceGuide`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test our signup flow\",\n  \"instructions\": \"1. Open https://example.com/signup\\n2. Create an account with a new email\\n3. Tell us one thing that confused you\",\n  \"proofs\": [\n    {\n      \"type\": \"screenshot\",\n      \"note\": \"Your account page after signing up\"\n    }\n  ],\n  \"target_countries\": [\n    \"US\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "22f54bee-f06f-50ff-b5ee-41af66309637",
+      "name": "Tasks",
+      "item": [
+        {
+          "id": "59489326-253b-5342-9980-8382a8c42dd0",
+          "name": "Can this posting use Country view?",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tunnel/eligibility",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tunnel",
+                "eligibility"
+              ]
+            },
+            "description": "Can this posting use Country view?\n\nCountry view lets workers anywhere see your site or app as people in the task's countries do, through a home connection there (`tunnel` on create). Send the posting's `title` and `instructions` (and its `devices` when it has some) and this answers what the Post a task page shows as you type. Nothing is stored or charged.\n\n`kind` is `site` (a website, opened in our cloud browser) or `app` (an app test on the worker's own phone or computer; `app` says which: `platform`, the Google Play `package` or the store's `store_id`, and for an app that connects the whole device, the `servers` read from its store page). `allowed: false` with `blocked_by`: `app:no_package` (a Google Play link that names no app), `app:testflight` (Apple does not allow paid TestFlight testing), `app:download` (an app installed from a downloaded file), `app:no_store_id` (a store link that names no app) or `app:no_store_link` (a link that opens an app, with no store link). For that last one `found_store` may name the store page behind the link: send it back as `store_link` to test that app. `signup_note`: sign-ups, referrals and ID checks usually count only real people in that country. `own_app`: the app's store page names your proven website.\n\nKey scope: `read`.\n\noperationId: `countryViewCheck`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "ded20e37-d31c-5b7a-9a2d-dde36c7b8aae",
+          "name": "Your tasks, newest first",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks?status=open&page=1&pageSize=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open",
+                  "disabled": true,
+                  "description": "Only tasks in this status. Leave it out for every status; an unrecognised value is ignored. One of: draft, open, paused, completed, cancelled, expired."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Page number, from 1."
+                },
+                {
+                  "key": "pageSize",
+                  "value": "25",
+                  "disabled": true,
+                  "description": "Tasks per page, 5\u2013100. A value outside the range is clamped to it."
+                }
+              ]
+            },
+            "description": "Your tasks, newest first\n\nEvery task this account has posted, drafts included, newest first. `total` counts the tasks that match `status`. `pending_count` is work waiting for review; `held_count` is the part of it the automatic checks held: our team or our automatic check decides those, and you may release or refuse one yourself.\n\nKey scope: `read`.\n\noperationId: `listTasks`"
+          },
+          "response": []
+        },
+        {
+          "id": "1ae70543-1856-58bb-9c3c-826ff301b60f",
+          "name": "Create a task (as a draft), or create and fund it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks"
+              ]
+            },
+            "description": "Create a task (as a draft), or create and fund it\n\nCreates a task: a DRAFT, or with `fund: true` a funded, published task in the same call. TRY ANY BODY FIRST WITH `dry_run: true` \u2014 every check runs, nothing is created or charged, and the answer is the task it would create (`id: null`); with `fund: true` too, every check a real funding runs \u2014 its links opened and our AI reviewer asked, as a real funding would \u2014 then what funding would charge (`charge_minor`), whether it could, and whether it would go live at once (`under_review`), or the refusal a real call would give. A real funding of the same words within a day reuses the reviewer's answer. A field the call does not take is listed in `ignored_fields` (or refused, with the `Microworker-Strict: true` header) \u2014 e.g. `countries` is `target_countries`.\n\nA draft costs nothing and no worker can see it until you fund it. `fee_minor` in the answer is a preview; the fee actually charged is worked out again when you fund.\n\nThe job minimum is `min_task_budget_minor` on GET /version ($1.00): reward \u00d7 workers must reach it, or 400 `budget_below_minimum` with `min_minor`. An account that pays no fee (a live Verified plan) has `min_task_budget_fee_free_minor` instead (0 \u2014 only the reward floor applies), so post at the size you need; if the plan has lapsed the answer is 400 `budget_below_minimum` with `min_minor`.\n\n`fund: true` creates AND funds in one call: the draft goes straight through POST /tasks/{id}/fund \u2014 the same checks, review and money. Needs the `fund` scope as well, and counts toward the money limit. Funded: 201 with the task, `funded: true` and the funding's fields (`escrow_minor`, `under_review`\u2026). Refused: the funding's own status and code, with `funded: false`, `task_id` and the created task as `task` \u2014 it stays a draft you can fund, change or cancel.\n\n`variations` with one place each (every worker gets their own text): a label every text starts with (\"Your comment: \u2026\") is taken off the texts and, when you send no `text_label`, becomes it \u2014 the answer says so in `labels_moved` (see LabelsMoved). Send the heading as `text_label` and the texts on their own.\n\n`dedupe_keys` and `order_ref`: see TaskCreate.\n\nKey scope: `tasks`.\n\noperationId: `createTask`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test our signup flow\",\n  \"instructions\": \"1. Open https://example.com/signup\\n2. Create an account with a new email\\n3. Tell us one thing that confused you\",\n  \"reward_minor\": 25,\n  \"slots_total\": 20,\n  \"proofs\": [\n    {\n      \"type\": \"screenshot\",\n      \"note\": \"Your account page after signing up\"\n    },\n    {\n      \"type\": \"text\",\n      \"note\": \"One thing that confused you\"\n    }\n  ],\n  \"target_countries\": [\n    \"US\",\n    \"GB\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "7f5ffdc8-2ae6-52ad-8250-012bb67424f0",
+          "name": "One of your tasks, with submission counts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id?variations=counts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ],
+              "query": [
+                {
+                  "key": "variations",
+                  "value": "counts",
+                  "disabled": true,
+                  "description": "`counts`: the groups without their words (`instruction`) \u2014 for a client that reads the task again and again; a task may have 500 groups. One of: counts."
+                }
+              ]
+            },
+            "description": "One of your tasks, with submission counts\n\nThe whole task (instructions, proof requirements, targeting and attachments, its Job speed `pace`, and once it is live your `notes` and when its words last changed, `edited_at`) and how many of its submissions are in each state; `approved` includes automatic approvals. Why it is filling or not: `counts.free_places` (what a new worker can still take \u2014 an open dispute and a proof waiting for a place each keep one back), `counts.in_progress`, `counts.held`, `counts.disputes_open`, `visibility` (whether workers see it on the board now, and why not) and `board_kind` (where the board lists it). Where it is open, and who took each country out \u2014 your own list or our checks \u2014 is `task.where`; when it last came back after it ended, `task.restarted_at` / `restarted_via` / `relaunched_at`. A task that is not yours answers 404 `task_not_found`.\n\nKey scope: `read`.\n\noperationId: `getTask`"
+          },
+          "response": []
+        },
+        {
+          "id": "ca6f98e1-11eb-5b28-89c6-27c2e3da6793",
+          "name": "Edit a draft, or pause / resume / cancel a task",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Edit a draft, or pause / resume / cancel a task\n\nField edits are accepted while the task is a draft; on a live task they answer 409 `invalid_task_state` \u2014 its words, notes, places and pay have calls of their own (the Live tasks section).\n\nOn a live task send only `action` (other fields sent with it are ignored):\n- `pause` \u2014 an open task leaves the board and nobody new can start it. Workers who already started can still send their proof.\n- `unpause` \u2014 resume a paused task. It goes through the funding checks again first: 422 `task_link_broken` (with `url`, `kind` and `detail`) when a link no longer works, 422 `task_other_platform` (with `names`) or `task_material_missing` (with `material`) when a worker here could not do it \u2014 fix it with POST /tasks/{id}/edit, then resume. 409 `task_under_review` while staff hold it.\n- `cancel` \u2014 end a draft, open or paused task and return its unspent budget to your balance. Refused with 409 `cannot_cancel_with_pending_submissions` while proof waits for its review. An open dispute keeps back only what it would pay (`dispute_reserve_minor` in the answer): each decision pays the worker from it or refunds it to you. (`cannot_cancel_with_open_disputes` only while that reserve is switched off.)\n\nThe settings that move no money \u2014 `dedupe_key(s)`, `verify_url`, `verify_claims`, `account`, `alerts_off`, `text_label` and Job speed `pace` \u2014 may also be sent ALONE (without `action`) to a draft, open or paused task; the answer names what is stored (`pace` as GET /tasks/{id} says it). The keys and `order_ref` sent alone are taken in any state.\n\nEdit a draft with any TaskUpdate field, or send `{\"action\": \"pause\"}`, `{\"action\": \"unpause\"}` or `{\"action\": \"cancel\"}` for a funded task.\n\nKey scope: `tasks`.\n\noperationId: `updateTask`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test our new signup flow\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "54610161-1591-5b46-ad6d-930455e65ea1",
+          "name": "A task's history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/revisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "revisions"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "A task's history\n\nEarlier versions of the task and when it changed state, newest first (the newest 50). An `edit` row is the posting as it was before an editing session changed it \u2014 on a draft, one for each burst of changes at least 10 minutes apart; on a live task, one before every change of its words. A `status` row is a change of state: `summary.from` and `summary.status`, and `summary.reason` for a pause or a resume (the reason of the `task.paused` / `task.resumed` webhooks). `restorable` marks a version POST /tasks/{id}/revisions/{rid}/restore can put back. `ready: false` while the history is switched off (then `rows` is empty). A task that is not yours answers 404 `task_not_found`.\n\nKey scope: `read`.\n\noperationId: `listTaskRevisions`"
+          },
+          "response": []
+        },
+        {
+          "id": "63d4854e-3dc8-5c0c-be2c-229874a60aec",
+          "name": "Put a draft back the way a version had it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/revisions/:rid/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "revisions",
+                ":rid",
+                "restore"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                },
+                {
+                  "key": "rid",
+                  "value": "1",
+                  "description": "Revision id, from GET /tasks/{id}/revisions"
+                }
+              ]
+            },
+            "description": "Put a draft back the way a version had it\n\nA draft only (409 `invalid_task_state` otherwise). The version (a `restorable` row of GET /tasks/{id}/revisions) goes through PATCH /tasks/{id} \u2014 the same checks, and its answer \u2014 and the draft as it is now is kept first, so a restore can itself be undone. A completion code's answer is never kept in a version: a code proof comes back only while the draft still has one; an attachment deleted since stays deleted. 404 `revision_not_found` for a row that is not a restorable version of this task; 503 `revisions_unavailable` while the history is switched off.\n\nKey scope: `tasks`.\n\noperationId: `restoreTaskRevision`"
+          },
+          "response": []
+        },
+        {
+          "id": "62f6feeb-a5a0-59d1-bfdd-0b3a465687a2",
+          "name": "Put a task away on your list, or back",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "archive"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Put a task away on your list, or back\n\nA draft, or a task that is over (completed, cancelled or expired): `archived: true` (the default) puts it away, `archived: false` brings it back. It moves no money and changes nothing a worker sees. A live or paused task answers 409 `invalid_task_state` \u2014 pause or stop it instead; a task that goes live again comes back by itself. GET /tasks lists archived tasks as before: `?archived=hide` leaves them out, `?view=archived` lists only them. 503 `archive_unavailable` while it is switched off.\n\nKey scope: `tasks`.\n\noperationId: `archiveTask`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "26006328-7f3f-507f-a47c-0029429eb99f",
+          "name": "Tests over several days: may you post one, and the rules",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/checkins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins"
+              ]
+            },
+            "description": "Tests over several days: may you post one, and the rules\n\nA test over several days (`checkins` on create): testers come back on the days you choose and send a check-in each day. `enabled` says whether such tests can be posted at all, `allowed` whether by your account; `group` is our Google Group, where Google Play testers join (null when there is none), `max_day` the last day a test can ask for, `window_hours` how long a tester has for each day's check-in and `grace_hours` how much longer a late one is taken, `google_testers` how many testers Google asks of a closed test, `ios` and `desktop` whether iPhone and computer tests can be posted, and `website` your proven website (null until you prove one).\n\nKey scope: `read`.\n\noperationId: `getCheckinRules`"
+          },
+          "response": []
+        },
+        {
+          "id": "0aff5faf-ac4d-5294-94b4-e376f0ad72c8",
+          "name": "A test's check-ins, as a CSV file",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/checkins.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "checkins.csv"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "A test's check-ins, as a CSV file\n\nEvery check-in of a test over several days, one row per tester and day: `tester`, `day`, `sent_at_utc`, `state` and `what_they_wrote` \u2014 what Google's production-access form asks about a closed test. Send the id of any task of the test. A task that is not yours, or not a test, answers 404 `task_not_found`.\n\nKey scope: `read`.\n\noperationId: `getTaskCheckinsCsv`"
+          },
+          "response": []
+        },
+        {
+          "id": "df06705b-0352-57b8-b5a1-4e98a98ea4f5",
+          "name": "Attach pictures or video to a draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "media"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Attach pictures or video to a draft\n\nmultipart/form-data with one or more `media` files. Workers see them with the instructions. Limits (count, size, types) are in `task_media` on GET https://microworker.app/api/version.\n\nAttach up to 4 pictures or videos to a draft. Repeat `media` for each file; `step_index` (one per file, 0-based) ties a file to an instruction step.\n\nKey scope: `tasks`.\n\noperationId: `addTaskMedia`",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "media",
+                  "type": "file",
+                  "src": [],
+                  "description": "A picture or video (repeat for more files)."
+                },
+                {
+                  "key": "step_index",
+                  "value": "0",
+                  "type": "text",
+                  "description": "Optional, one per file: the 0-based instruction step."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "e19f766f-e6ef-5e49-a315-a589d8c2c238",
+          "name": "Remove an attachment from a draft",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/media/:mediaId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "media",
+                ":mediaId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                },
+                {
+                  "key": "mediaId",
+                  "value": "1",
+                  "description": "Media id"
+                }
+              ]
+            },
+            "description": "Remove an attachment from a draft\n\nDrafts only: a funded task's attachments cannot change (409 `invalid_task_state`). Answers with the draft's remaining attachments.\n\nKey scope: `tasks`.\n\noperationId: `removeTaskMedia`"
+          },
+          "response": []
+        },
+        {
+          "id": "8882e83a-23c2-530e-b0c4-b806ea211bbe",
+          "name": "Fund a draft and publish it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/fund",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "fund"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Fund a draft and publish it\n\nTry it first with `{ \"dry_run\": true }`: every check below runs, our AI reviewer included (since 9 Dec 2026), the task and your money do not change (a check of its links keeps its result with the draft), and the answer is the refusal a real funding would give, or what it would charge (`escrow_minor`, `total_minor`), whether your balance holds it (else the same 402 a real funding gives, with `available_minor` and `needed_minor`), who reads the posting first (`review`) and whether it would wait for review (`under_review`). The reviewer keeps its answer a day for the same words, so funding right after a dry run is not read again. A dry run checks your balance before it asks the reviewer (a balance that cannot pay gets the 402 first), and at most 20 dry runs per account in 10 minutes ask it (then 429 `too_many_attempts`). Reserves reward \u00d7 workers + the platform fee from your available balance as the task's budget and publishes the task. The posting is screened first: a refusal is a 422 `content_policy_violation` and no money moves. Some kinds of task (gambling, software downloads, and categories with a `min_plan`) need a live plan: without one the answer is a 403 `verified_required` with `category` and `plan`, and the task stays a draft. A task for `my_workers` answers 409 `team_empty` while you have saved no worker, and a task for a project's team (`audience: \"project\"`) while its project has nobody in it; nothing is charged. A team-first task opens to everyone `backup_hours` after funding (`open_to_all_at`). A `max_per_country` at or above the worker count being funded is cleared, since it would limit nothing. A first task, or one the screen flags, may publish with `under_review: true`. When our AI reviewer refuses a posting a person may still approve, an account without a plan gets a 403 `verified_required` with `review: true` and the reviewer's `reason`; with a plan it is funded and held for a person (`under_review: true`, `review: \"person\"`) until our team approves it or declines it (the budget comes back to your balance). A task with `personal_links` needs one for every place: 409 `personal_links_short` with `needed`, and nothing is charged. Needs the `fund` scope.\n\nKey scope: `fund`.\n\noperationId: `fundTask`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "d1419940-76c3-5ec2-839e-68be6d7de7fb",
+      "name": "Live tasks",
+      "item": [
+        {
+          "id": "83b7629e-fcaf-5c5c-8bb3-25708e70ba9e",
+          "name": "Change a live task's words",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/edit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "edit"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Change a live task's words\n\nChange the title, the steps, each proof requirement's note and which step each attachment belongs to, on an open or paused task. Send only what changes; the answer is the task as it now is.\n\nThe KINDS of proof and their number stay as they are \u2014 a worker may be half way through sending exactly those \u2014 so `proof_notes` has one entry per requirement, in order. Money and who can take the task do not change here: places and pay are POST /tasks/{id}/resize.\n\nThe new words are checked the way funding checks them: the content rules, kinds of task only a plan may post, the links the edit adds, whether a worker here can do it, and \u2014 for words the screen flags \u2014 the reviewer. A refusal changes nothing. `dry_run: true` runs every check and changes nothing: try first.\n\nWhen the words change, the version before is kept, and the people working on the task (a claim still open, or proof sent back for a fix) are told. `message` is what they are told; it is also posted as a note. Proof already sent is judged against the version its worker started with.\n\n`checker_note` \u2014 your private note for checking proofs \u2014 changes with the words or alone. Alone it tells nobody, keeps no version and leaves `edited_at` as it was: workers never see it. It is screened by the content rules at once (422 `content_policy_violation` with `field: \"checker_note\"`).\n\nKey scope: `tasks`.\n\noperationId: `editLiveTask`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "09d54d94-e6f7-56f7-8510-10a9b29d5a72",
+          "name": "Post a note to the people working on a task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "notes"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Post a note to the people working on a task\n\nA short message (1\u2013500 characters) shown on the task page to everyone who can see the task, sent to whoever is working on it, and given to the proof reviewer with the time it was posted \u2014 a worker who started before a note is never refused only because of it. E-mail addresses and phone numbers are hidden before it is stored (`masked: true`); links and @handles stay. At most 20 notes on a task at a time and 10 an hour across your tasks. Open or paused tasks.\n\nKey scope: `tasks`.\n\noperationId: `addTaskNote`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "981f1000-06d7-5f45-aa99-ff2b0d5c3a1c",
+          "name": "Take a note down",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/notes/:noteId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "notes",
+                ":noteId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                },
+                {
+                  "key": "noteId",
+                  "value": "1",
+                  "description": "Note id, from the task's `notes` or the answer that posted it"
+                }
+              ]
+            },
+            "description": "Take a note down\n\nThe note leaves the task page and the proof reviewer stops reading it. It cannot be put back \u2014 post a new one. It frees its place among the task's notes, but still counts toward the hourly limit.\n\nKey scope: `tasks`.\n\noperationId: `removeTaskNote`"
+          },
+          "response": []
+        },
+        {
+          "id": "2e99fd9f-3fe0-5f04-9a90-8477bb89956e",
+          "name": "Change a live task's places and pay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/resize",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "resize"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Change a live task's places and pay\n\nFewer or more places (`slots_total`) and higher pay (`reward_minor`) on an open or paused task. Pay can only go up. Places cannot go below the places in use (started, waiting for review or paid) plus one for each open dispute (the place it is paid from if it is decided for the worker), and one place must stay unpaid.\n\nOnly the difference moves: fewer places or a smaller fee bring money back to your available balance (`refund_minor`); more places or higher pay reserve it from your balance as part of the task's budget (`extra_minor` \u2014 402 `insufficient_balance` when it is not there, `earnings_cannot_fund` when only money you earned is: a raise is paid with money you added). Workers who started get the new pay; proof already sent keeps the price it was sent at. The fee is worked out again on the new budget at your terms now (verified employers pay none).\n\n`dry_run: true` answers the same thing and changes nothing. Needs the `fund` scope, and counts toward the money limit \u2014 dry runs too.\n\nA task with groups of workers (`variations`): change each group's places and pay with `variations`; each group is planned like the task, at its own pay, and the task's numbers are the sums.\n\nKey scope: `fund`.\n\noperationId: `resizeTask`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "a8db1867-b7ad-5ca7-b53d-d1faf078de76",
+          "name": "Bring back a task that ended, with more workers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/restart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "restart"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Bring back a task that ended, with more workers\n\nA cancelled or expired task, or one that completed with every place paid (more workers on a finished task): the SAME task comes back \u2014 its history, pictures and checks \u2014 holding what its free places need from your balance again (`extra_minor`; 402 `insufficient_balance`, or `earnings_cannot_fund` when only money you earned is there). `slots_total`: at least the paid places plus one (409 `slots_below_taken` with `min_slots`); `reward_minor`: never lower (409 `reward_cannot_decrease` with `min_minor`). The fee is worked out again at your terms now.\n\nIt is checked as funding checks it first \u2014 the content rules, its links, a plan for kinds of task only a plan may post, a team for a private task \u2014 with the same refusals, and nothing is charged. `paused: true` brings it back paused: change it, then resume it. People whose start a cancel cut short may start once more (`fresh_starts`); a finished task back open is launched again for new workers (`relaunched: true`). A draft, open or paused task answers 409 `invalid_task_state` (use resize), a task our team declined or never cleared 409 `task_under_review`, a test over several days 409 `checkin_fixed`.\n\nEvery restart \u2014 here, or with Restart job / Add more workers on your job page \u2014 is said: the `task.restarted` webhook (`from`, `status`, `via` `api` or `website`), and GET /tasks/{id} `restarted_at`, `restarted_via` and `relaunched_at` (the later of its last restart and our team putting it back on the board). A server that keeps its own state for an order can re-attach it instead of closing a task it believed had ended.\n\n`dry_run: true` answers the same thing and changes nothing. Needs the `fund` scope, and counts toward the money limit \u2014 dry runs too.\n\nKey scope: `fund`.\n\noperationId: `restartTask`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "2ef94fc9-fe55-5e6b-8ca3-6dfeae99f2f0",
+          "name": "Add texts to a task where every worker gets their own",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/texts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "texts"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Add texts to a task where every worker gets their own\n\nA task whose every group has one place (`one_text_each: true` \u2014 each worker gets their own text: a question to ask the app under test, a sentence to record) grows by TEXTS, never by a plain number of places: more places shared among its groups would give two people the same text (resize answers 409 `texts_needed`). Each text becomes a new group with one place \u2014 named after the task's last (\"Question 13\" after \"Question 12\"), at the pay most of its groups have \u2014 and the places and the money come with them in one change: an open or paused task is resized, a completed one is restarted (its checks first, as a restart's; `paused: true` restarts it paused).\n\nEach text is one line of at most 500 characters, different from every other text of the task (400 `texts_invalid` with the `index` of the first that is not, and `reason`: `not_text`, `empty`, `too_long` with `max`, or `duplicate`). The new words are checked as an edit's are. A task takes at most `max` groups in all (GET /version `variations.max`): 409 `too_many_texts` with `max` and `can_add`.\n\nSend the texts alone: a label every new text starts with (\"Your comment: \u2026\") is taken off them and, when the task has no `text_label`, becomes it \u2014 `labels_moved` in the answer (see LabelsMoved; a single text only when its label is the task's, a preset's, or the one all its texts start with). Texts are compared with the task's without it.\n\n`dry_run: true` answers the same thing and changes nothing \u2014 with no texts it answers `can_add` alone. Needs the `fund` scope, and counts toward the money limit \u2014 dry runs too.\n\nKey scope: `fund`.\n\noperationId: `addTaskTexts`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "b486bf89-9c0f-5643-84bb-0a3acf3795a9",
+          "name": "Add logins to a task that gives workers logins",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/logins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "logins"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Add logins to a task that gives workers logins\n\n`list`: 1\u2013500 `{ username, password }`. One login per worker (`mode: \"own\"`): they are added after the others \u2014 each new place needs one nobody holds. One login for everybody (`\"same\"`): exactly one, and it replaces the one there was. A task whose passwords were deleted takes new ones. Each username once, on one line, up to 200 characters each (400 `logins_invalid` with `reason` \u2014 `empty`, `mode`, `too_many`, `too_long` or `repeated` \u2014 and `index`). Passwords are encrypted, never in any answer, and deleted 7 days after the task ends. The answer carries the task's `logins` as GET /tasks/{id} shows them.\n\nKey scope: `tasks`.\n\noperationId: `addTaskLogins`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "3b210b73-f880-5c34-b2e1-ba41149a68f6",
+          "name": "Delete a task's passwords now",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/logins/wipe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "logins",
+                "wipe"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Delete a task's passwords now\n\nA task that is over (completed, cancelled or expired): every password of its logins is deleted now \u2014 they go by themselves 7 days after it ends. The usernames stay in its `logins`, with `wiped: true`. A task that runs answers 409 `invalid_task_state`. It can take new logins later (POST /tasks/{id}/logins).\n\nKey scope: `tasks`.\n\noperationId: `wipeTaskLogins`"
+          },
+          "response": []
+        },
+        {
+          "id": "9f68b24d-7ebf-5048-ac20-7d033ede0f64",
+          "name": "Let an app test reach one more server",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/tunnel/allow",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "tunnel",
+                "allow"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Let an app test reach one more server\n\nOn an app test with Country view, GET /tasks/{id} lists the servers its app asked for and did not get (`task.tunnel_billing.app_refused`: `host` and how many `workers`, once two workers' devices asked \u2014 one on an Android test). Send one of those `host`s: it joins the task's servers (`tunnel_domains` in the answer), and the next workers' app reaches it. Only a listed server: 400 `server_not_listed`; 409 `too_many_servers` once a task has 20.\n\nKey scope: `tasks`.\n\noperationId: `allowAppServer`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "c0262216-0c34-598f-ad15-23f6a9173cd9",
+          "name": "Stop a task and let the people on it finish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/wind-down",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "wind-down"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ]
+            },
+            "description": "Stop a task and let the people on it finish\n\nThe way to stop a task without closing the work of the people already on it (a cancel closes every start not sent yet, unpaid). An open or paused task is paused \u2014 nobody new starts it \u2014 and its places come down to the ones in use (started, waiting for a decision, paid, one per open dispute), the free places' money back to your balance now (`refund_minor`). The people on it send their proof and are paid as usual; the task completes when the last place is paid. A task with groups of workers (`variations`) is only paused.\n\nWith nobody working on it, it is cancelled the usual way (`status: \"cancelled\"`) \u2014 refused like a cancel while a proof waits for your decision (409 `cannot_cancel_with_pending_submissions`) or a proof is out for a fix (409 `cannot_cancel_with_fixes`). It only gives money back, so it needs the `tasks` scope and does not count toward the money limit.\n\nKey scope: `tasks`.\n\noperationId: `windDownTask`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "2f76da26-88a9-515f-9dce-0bc2e6e461f4",
+      "name": "Orders",
+      "item": [
+        {
+          "id": "8ce3d345-66e2-5c97-88dd-57e888e07137",
+          "name": "An order: its tasks and their totals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:ref",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":ref"
+              ],
+              "variable": [
+                {
+                  "key": "ref",
+                  "value": "1",
+                  "description": "Your order name \u2014 the `order_ref` on its tasks."
+                }
+              ]
+            },
+            "description": "An order: its tasks and their totals\n\nAn ORDER is your own name for several tasks that belong together \u2014 one customer order posted as a survey task and an interview task, say. Give each of its tasks the same `order_ref` (at create, on a draft, or alone with PATCH /tasks/{id} on a task in any state); names are yours only and compared exactly.\n\nThis read answers every task of the order (oldest first, at most 200) with its places, money and proofs (`counts`: claimed, pending, held, approved, rejected, paid_minor), and the totals of them all \u2014 one call instead of one per task. 404 `order_not_found` when no task of yours carries the name.\n\nKey scope: `read`.\n\noperationId: `getOrder`"
+          },
+          "response": []
+        },
+        {
+          "id": "d5572cde-fbbc-5c39-a50e-81a50a78dbdc",
+          "name": "Pause every open task of an order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:ref/pause",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":ref",
+                "pause"
+              ],
+              "variable": [
+                {
+                  "key": "ref",
+                  "value": "1",
+                  "description": "Your order name \u2014 the `order_ref` on its tasks."
+                }
+              ]
+            },
+            "description": "Pause every open task of an order\n\nEvery OPEN task of the order is paused, as PATCH /tasks/{id} `pause` does it \u2014 all or none. A task that is not open is listed in `skipped` with its status.\n\nKey scope: `tasks`.\n\noperationId: `pauseOrder`"
+          },
+          "response": []
+        },
+        {
+          "id": "f3161a83-daa0-5850-882e-da222684bccd",
+          "name": "Resume every paused task of an order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:ref/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":ref",
+                "resume"
+              ],
+              "variable": [
+                {
+                  "key": "ref",
+                  "value": "1",
+                  "description": "Your order name \u2014 the `order_ref` on its tasks."
+                }
+              ]
+            },
+            "description": "Resume every paused task of an order\n\nEvery PAUSED task of the order is checked as PATCH /tasks/{id} `unpause` checks it \u2014 its links answer, its steps can be done, it is not held for review \u2014 and only when every one passes do they all go back on the board. Tasks that are not paused are listed in `skipped`.\n\nKey scope: `tasks`.\n\noperationId: `resumeOrder`"
+          },
+          "response": []
+        },
+        {
+          "id": "20f68798-3c5b-5da7-85c9-816e639e0337",
+          "name": "Cancel every task of an order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:ref/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":ref",
+                "cancel"
+              ],
+              "variable": [
+                {
+                  "key": "ref",
+                  "value": "1",
+                  "description": "Your order name \u2014 the `order_ref` on its tasks."
+                }
+              ]
+            },
+            "description": "Cancel every task of an order\n\nEvery draft, open or paused task of the order is cancelled as PATCH /tasks/{id} `cancel` does it \u2014 the unspent budget back to your balance \u2014 ALL OR NONE: if one task cannot be cancelled, nothing is, and the answer is that task's refusal with its `task_id`. A cancel is refused while a proof waits for your decision (409 `cannot_cancel_with_pending_submissions`: decide it first) or a proof is out for a fix (409 `cannot_cancel_with_fixes`). An open dispute does not refuse it: what the dispute would pay stays with the task until it is decided (`dispute_reserve_minor`).\n\nA cancel closes every start not sent yet, unpaid. To stop an order without that, use POST /orders/{ref}/wind-down.\n\nKey scope: `tasks`.\n\noperationId: `cancelOrder`"
+          },
+          "response": []
+        },
+        {
+          "id": "0c762cea-8c18-568d-9ffb-f881c42666f9",
+          "name": "Stop every task of an order and let the people on them finish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:ref/wind-down",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":ref",
+                "wind-down"
+              ],
+              "variable": [
+                {
+                  "key": "ref",
+                  "value": "1",
+                  "description": "Your order name \u2014 the `order_ref` on its tasks."
+                }
+              ]
+            },
+            "description": "Stop every task of an order and let the people on them finish\n\nPOST /tasks/{id}/wind-down for every open or paused task of the order, all or none \u2014 with one difference: a proof waiting for your decision counts as a person on the task, so a task with proofs to decide is paused with its places down instead of a cancel that would be refused. A task with nobody on it and nothing to decide is cancelled. Each task in `tasks` says what happened to it; `refund_minor` is what came back to your balance.\n\nThis is the cancel to use when a customer cancels: nobody who started loses their work, and every free place's money comes back now.\n\nKey scope: `tasks`.\n\noperationId: `windDownOrder`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "607fa9a2-a24f-50f5-9fe1-b1592f7b778c",
+      "name": "Review",
+      "item": [
+        {
+          "id": "b794c343-132d-5151-ab69-01bad5670df3",
+          "name": "Submissions on one of your tasks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tasks/:id/submissions?status=pending&since_id=&updated_since=&limit=20&cursor=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks",
+                ":id",
+                "submissions"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Task id"
+                }
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true,
+                  "description": "Only submissions in this status: `approved` includes automatic approvals, `auto_approved` selects only those. Leave it out for every status. One of: claimed, pending, approved, rejected, auto_approved."
+                },
+                {
+                  "key": "since_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only submissions with a larger id, oldest first."
+                },
+                {
+                  "key": "updated_since",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only submissions that changed at or after this time (ISO 8601 \u2014 a zone or Z; without one it is UTC), oldest change first."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "Rows per page (with paging)."
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "The `next_cursor` of the page before."
+                }
+              ]
+            },
+            "description": "Submissions on one of your tasks\n\nEach carries the automatic checks' verdict: `check_status` is `clear`, `warn` or `hold` (held proof is excluded from automatic payment), and `check_flags` says what was found. The `approved` filter includes automatic approvals; `auto_approved` selects only automatic approvals. Screenshot paths are fetched with GET /proofs/{file}. `worker_ref` is the worker's id for your account \u2014 what `{worker}` in your steps showed them.\n\nWith none of `since_id`, `updated_since`, `limit` or `cursor` the answer is every row, newest first, as it always was. With any of them it is a page: `since_id` returns submissions made after that id, oldest first; `updated_since` returns those that CHANGED at or after that time (a new status, a proof, a check), oldest change first \u2014 poll with the time of your last call; `limit` (1\u2013500, default 100) sizes the page; `next_cursor` is null on the last page, else pass it as `cursor` (alone, or with `status`) for the next. Each paged row carries its `updated_at`. A malformed value answers 400 `validation_failed` with `field`.\n\nKey scope: `read`.\n\noperationId: `listSubmissions`"
+          },
+          "response": []
+        },
+        {
+          "id": "3cf57e98-e640-552a-88b2-c3c2ee5a16a3",
+          "name": "Submissions on all your tasks, one feed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/submissions?status=claimed&task_id=&order_ref=&since_id=&updated_since=&limit=20&cursor=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "claimed",
+                  "disabled": true,
+                  "description": "Only submissions in this status: `approved` includes automatic approvals, `auto_approved` selects only those. One of: claimed, pending, approved, rejected, auto_approved."
+                },
+                {
+                  "key": "task_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only this task's."
+                },
+                {
+                  "key": "order_ref",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only the tasks of this order."
+                },
+                {
+                  "key": "since_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only submissions with a larger id, oldest first."
+                },
+                {
+                  "key": "updated_since",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only submissions that changed at or after this time (ISO 8601 \u2014 a zone or Z; without one it is UTC), oldest change first."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "Rows per page."
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "The `next_cursor` of the page before."
+                }
+              ]
+            },
+            "description": "Submissions on all your tasks, one feed\n\nThe rows of GET /tasks/{id}/submissions \u2014 the same fields, `task_id` on each \u2014 across every task of yours, so one call replaces one per task. Always paged, as that call is with paging: `updated_since` (what CHANGED at or after that time \u2014 poll with the time of your last call), `since_id` (what is new after that id), `limit` (1\u2013500, default 100), and `next_cursor` (null on the last page) passed back as `cursor`. With none of them it starts from your first submission. Narrow it with `status`, `task_id` or `order_ref`. Each row carries its `updated_at`.\n\nWebhooks push the same news to you as it happens (`submission.created`, `submission.approved`\u2026): poll this when you want to be sure you missed nothing.\n\nKey scope: `read`.\n\noperationId: `listAllSubmissions`"
+          },
+          "response": []
+        },
+        {
+          "id": "1be91a09-72cb-5d4c-b3cc-8b4a7c60238a",
+          "name": "Reject a submission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/:id/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                ":id",
+                "reject"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Submission id"
+                }
+              ]
+            },
+            "description": "Reject a submission\n\nSay why \u2014 the worker sees `rejection_reason`. A FIX FIRST (since 2026-11-02): your first refusal of a proof that was never sent back for a fix is a fix request \u2014 the proof goes back to its worker with your reason and a few hours to send it again (the answer says `sent_back: true`, `status: \"claimed\"` and `fix`), and they keep their place meanwhile; when they send it again you get `submission.created` for the same submission and decide again, and only a refusal of the fixed proof is final. Send `final: true` to refuse at once (a proof that is not the worker's own work). A final refusal moves no money and the slot goes back to the pool for another worker. A conversion task, a task paid with free credit and a task that is no longer live are always refused at once.\n\nKey scope: `review`.\n\noperationId: `rejectSubmission`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejection_reason\": \"The screenshot does not show the account page.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "8705c891-4852-55e9-a2e4-57898778741f",
+          "name": "Approve a submission and pay it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/:id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                ":id",
+                "approve"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Submission id"
+                }
+              ]
+            },
+            "description": "Approve a submission and pay it\n\nOn your own task with `employer_review: true`: pay a PENDING proof you have checked \u2014 the worker is paid at once, a proof held for a person included. On a task without it every proof is decided by our automatic review (403 `automatic_approval_only`); a held one there is cleared with POST /submissions/{id}/release. While the automatic checks on a proof are still running the answer is 409 `checks_pending` \u2014 ask again in a minute. Not on a task paid with free credit (409 `credit_job_review`: our team decides those) nor on a conversion task (409 `submission_not_approvable`: POST /conversions confirms those). When an open dispute on the task holds its money, the approval is recorded and the worker is paid as soon as the dispute is decided (`paid: false`, `queued: true`).\n\nA proof YOU REFUSED can be paid too, on any of your tasks, within 7 days of the refusal (`refusal_reversed: true`): the worker is paid as if you had approved it, and told so. If they disputed it, that dispute is decided for them instead (`dispute_id`), whatever its age \u2014 as POST /disputes/{id}/accept does. Its place and money must still be in the task: a task that ended, or has no free place left, answers 409 `no_place_to_pay` (give it more places first \u2014 POST /tasks/{id}/resize, or /restart when it ended); another worker's open dispute on the task keeps the task's money until it is decided (409 `task_has_open_disputes`). A refusal our automatic review or our team made (paid work our check took back included) is not yours to reverse here (409 `refusal_not_yours` with `by`): the worker's dispute is the way for those. Older than 7 days: 409 `refusal_too_old` with `days` and `refused_at`.\n\nPAY WHAT OUR CHECKS DID NOT PAY \u2014 send `{ \"pay_anyway\": true }` (2026-12-07; the job page's \"Pay this worker\"). Then this call also pays, within 7 days of our decision, a proof our automatic review REFUSED, one we SENT BACK FOR A FIX (status `claimed`, `review_state` `revise` \u2014 the fix is closed: `fix_closed: true`), one whose FIX RAN OUT (`expired` with a proof), and one we closed as not available in the worker's country or as a broken task (`review_state` `void`). Every proof row says which ones it can pay: `pay_anyway` { `until`, `adds_place` }. When the task has no place for it \u2014 every place taken, or the task completed \u2014 ONE place is added to the task and paid at once (`place_added: true`): its pay and fee at your terms now come from your balance (402 `insufficient_balance`, 402 `earnings_cannot_fund`), and a completed task stays completed. Never: a refusal our team made (409 `refusal_not_yours`, `by` `staff`); the same person doing the task twice from another account or phone, a worker whose account cannot be paid, or one linked to yours (409 `submission_not_approvable` with `why` `same_person` | `account` | `linked`); a task you cancelled or that expired (409 `no_place_to_pay`: restart it first); a task with groups or a text per worker that has no free place (409 `no_place_to_pay`). Without `pay_anyway` this call is exactly as described above.\n\nKey scope: `review`.\n\noperationId: `approveSubmission`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "da3cf66d-4f03-5488-86c9-66844481c70e",
+          "name": "Release a held submission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/:id/release",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                ":id",
+                "release"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Submission id"
+                }
+              ]
+            },
+            "description": "Release a held submission\n\nFor a PENDING proof on your own task that our automatic checks or review HELD for a person (`check_status` `hold`, or `review_state` `held`): you looked, and it is fine. It is paid within a minute by our review \u2014 this call moves no money itself, and the proof can still be rejected until it is paid. The same as the Release button on your job page. Not on a task paid with free credit (409 `credit_job_review`: our team decides those).\n\nKey scope: `review`.\n\noperationId: `releaseSubmission`"
+          },
+          "response": []
+        },
+        {
+          "id": "76a2ed8c-fa4f-5a42-989c-a255a3cbc8e4",
+          "name": "Ask the worker to fix their work",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/:id/revise",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                ":id",
+                "revise"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Submission id"
+                }
+              ]
+            },
+            "description": "Ask the worker to fix their work\n\nOn your own task with `employer_review: true`: send a PENDING proof back to its worker with your note (shown as written) and a time to send it again (`hours`, 1\u201324, the default; more is cut to it). Nothing is paid; the place stays theirs, and the proof comes back as pending for you to decide. At most 2 fixes per proof (409 `fix_limit_reached`); `revisions_left` says how many remain. On a task without employer review our automatic review asks for fixes itself (409 `submission_not_revisable`), and on a task paid with free credit our team decides (409 `credit_job_review`).\n\nOn your own conversion (postback) task: send the work back with a note the worker reads as written, and a time to fix it (`hours`, 1\u201324, the default; more is cut to it). Their personal link keeps working. On work not paid yet (claimed, or \"I've finished\") nothing is paid until you confirm it with POST /conversions. On PAID work (up to 30 days after it was paid) the pay stays \u2014 confirm it again with the same click before `fix.due_at` and it is kept, or it is taken back automatically as not done, with your note as the reason. At most 2 fix requests per submission; a new one replaces an open one.\n\nKey scope: `review`.\n\noperationId: `askForFix`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "18e17580-5d03-5a1b-a4aa-311cd55da15d",
+          "name": "Take back the pay for conversion work that was not done",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/:id/reverse",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                ":id",
+                "reverse"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Submission id"
+                }
+              ]
+            },
+            "description": "Take back the pay for conversion work that was not done\n\nOn your own conversion (postback) task, for work you confirmed and we paid, up to 30 days after it was paid: your later check found it not done (the account was closed the same day, say). The pay comes back \u2014 to the task, with the place reopened, while it is live; else to your balance \u2014 and the submission becomes rejected with your `reason`, which the worker reads. There is no fine. If the worker's earned balance cannot cover it, the rest is kept from their next pay. The worker can dispute it, and a person decides; if they side with the worker the pay is restored. Once per submission.\n\nKey scope: `review`.\n\noperationId: `reverseConversion`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "a5d8e2f4-ab0b-5eda-baa2-124eedad67a3",
+          "name": "Report paid proof work to our staff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/:id/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                ":id",
+                "report"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Submission id"
+                }
+              ]
+            },
+            "description": "Report paid proof work to our staff\n\nOn your own PROOF task (conversion tasks use POST /submissions/{id}/reverse), for work our review paid, up to 30 days after it was paid: your later check found it not done \u2014 the answers were left blank, the screenshot was of another survey. We look at the proof again at once, with your reason beside it: when two looks agree the work was not done, the pay is taken back (no fine for the worker; it comes back to the task, with the place reopened, while the task is live, else to your balance) and the worker may dispute that to our staff. Anything the check cannot settle waits for our staff, who take the pay back, confirm it a fake, or keep it paid. You are told the outcome. The `reason` (10\u20131000 characters) is for our staff. Once per submission: a second report answers the first, with `already: true`.\n\nKey scope: `review`.\n\noperationId: `reportPaidWork`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "b8da6621-48aa-5d39-a603-613432df30be",
+          "name": "Disputes on your tasks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/disputes?status=open&task_id=&limit=20&cursor=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "disputes"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open",
+                  "disabled": true,
+                  "description": "`open` (the default) or `all`. One of: open, all."
+                },
+                {
+                  "key": "task_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only disputes on this task of yours."
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "Disputes per page, newest first: 1\u2013500 (200 when not given)."
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "The `next_cursor` of the page before \u2014 send the same `status` and `task_id` with it."
+                }
+              ]
+            },
+            "description": "Disputes on your tasks\n\nA worker who thinks a refusal was wrong can dispute it, once per proof. On a refusal YOU made (`refusal.by` `you`) you decide first: pay the worker (POST /disputes/{id}/accept), keep your refusal (POST /disputes/{id}/uphold) or let them send it again (POST /disputes/{id}/send-back). If nobody decides by `decide_by` (48 hours after it opened), our automatic look decides. It reads your refusal's reason beside the worker's words, and does not approve over a specific reason it cannot check itself (a code you gave out, your own records, an account that already did the work). Unless it finds the work done, your refusal stands. When it does: a task with a `verify_url` is asked once more \u2014 event `dispute.check` (header `Microworker-Event`), signed like `proof.check`, body `{ \"event\": \"dispute.check\", \"task_id\", \"submission_id\", \"dispute_id\", \"worker_ref\", \"proof\": { \"text\", \"url\" }, \"refusal\": { \"reason\" }, \"dispute\": { \"reason\" } }`, answered within 5 seconds \u2014 and `{ \"valid\": false, \"reason\": \"\u2026\" }` keeps your refusal (the worker reads your reason), `{ \"valid\": true }` pays the worker. With no clear answer (or no `verify_url`), a refusal you gave a reason for is not paid: it waits for our staff (`waiting_for` `staff`, `staff_review`), and your refusal stands by itself at the new `decide_by` (48 hours later). You can still decide it yourself meanwhile. A refusal without a reason is paid. A refusal our automatic review made (`automatic`) is decided by that look within moments \u2014 when it finds only something missing, it lets the worker send it again by itself (`sent_back`); you may still pay it or send it back; one our staff made (`staff`) is decided by our staff. `can_accept`, `can_uphold` and `can_send_back` say what you can do now. `automatic_look` is what our look found (advice until the time runs out). Open disputes by default; `status=all` includes decided ones. Newest first, in pages: `limit` (200 when not given), `next_cursor` \u2192 `cursor`, and `total` on every page. The webhooks `dispute.opened` and `dispute.decided` carry the same object.\n\nKey scope: `review`.\n\noperationId: `listDisputes`"
+          },
+          "response": []
+        },
+        {
+          "id": "c83f804d-834b-56a4-b87d-0291b55f8679",
+          "name": "Pay the worker: decide a dispute for them",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/disputes/:id/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "disputes",
+                ":id",
+                "accept"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Dispute id"
+                }
+              ]
+            },
+            "description": "Pay the worker: decide a dispute for them\n\nOn your own task: the worker was right \u2014 Microworker pays the worker after all, charged to the task's budget (a cancelled task kept a reserve for it), and the dispute is decided for the worker. On a refusal you made or one our automatic review made; not on one our staff made (409 `dispute_staff_refusal`), nor on a proof our checks or staff found fake (409 `dispute_fake_proof`), nor on a task paid with free credit (409 `credit_job_review`: our team decides those). A dispute already decided the same way answers again with `duplicate: true`.\n\nKey scope: `review`.\n\noperationId: `acceptDispute`"
+          },
+          "response": []
+        },
+        {
+          "id": "49a9e0a9-ace6-52c6-beb8-fc574fd77de2",
+          "name": "Keep your refusal: decide a dispute for you",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/disputes/:id/uphold",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "disputes",
+                ":id",
+                "uphold"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Dispute id"
+                }
+              ]
+            },
+            "description": "Keep your refusal: decide a dispute for you\n\nOn your own task, for a refusal YOU made: you looked again and the work was not done. The dispute is decided, the refusal stands and nothing moves (on a cancelled task what was kept for it comes back to you: `refunded_minor`). `note` (optional, up to 500 characters) reaches the worker as you wrote it \u2014 say what is missing. When our automatic look found the work done (`automatic_look.outcome` `done`), keeping your refusal decides nothing: the dispute goes to our staff, who pay the worker from the job or keep your refusal \u2014 the answer says `status` `open` and `with_team: true` (`duplicate: true` when it already waited for them), the dispute `waiting_for` `staff` with `staff_review.why` `employer_kept`, and your refusal stands by itself at its `decide_by` (48 hours later) if nobody decides; you can still pay it yourself. A refusal our automatic review made is decided by our look (409 `dispute_automatic_refusal` \u2014 you may pay it instead); one our staff made by our staff (409 `dispute_staff_refusal`).\n\nKey scope: `review`.\n\noperationId: `upholdDispute`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "ab103aeb-d929-5aba-8223-a7421dd0b991",
+          "name": "Let the worker send it again: answer a dispute with one more try",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/disputes/:id/send-back",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "disputes",
+                ":id",
+                "send-back"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Dispute id"
+                }
+              ]
+            },
+            "description": "Let the worker send it again: answer a dispute with one more try\n\nOn your own task, for a refusal you made or one our automatic review made: the worker may be right that only something was missing. The refused proof goes back to its worker for one more try \u2014 the place it kept is theirs again, they are told what to add (`note`, up to 500 characters; without one, the refusal's own words) and have 24 hours (12 hours when the dispute is older than 2) to send it, and the dispute closes (`status` `resolved_employer`, `sent_back` true: the proof as sent stays not accepted). What they send is checked like any proof (on a task with employer review, it comes to you). Nothing moves. One dispute per proof, so this try is the last. Not on a refusal our staff made (409 `dispute_staff_refusal`), a proof our checks or staff found fake (409 `dispute_fake_proof`), a task paid with free credit (409 `credit_job_review`), a conversion task, paid work taken back or a refusal for a rule broken on purpose (409 `submission_not_revisable`).\n\nKey scope: `review`.\n\noperationId: `sendBackDispute`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "c451cfc8-8014-56d1-974b-7e2114ff4a7a",
+          "name": "Download a proof screenshot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proofs/:file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proofs",
+                ":file"
+              ],
+              "variable": [
+                {
+                  "key": "file",
+                  "value": "example.png",
+                  "description": "The file name: the last part of a path in the submission's `screenshot_paths`."
+                }
+              ]
+            },
+            "description": "Download a proof screenshot\n\nFor a path in a submission's `screenshot_paths` (`/uploads/proofs/<file>`), request `/proofs/<file>`. Only the task's owner can fetch it. In the first seconds after a proof is sent its screenshots are read for wallet recovery words (any found are covered in black, and listed in the submission's `seed_covered`): until then this answers 503 `proof_checking` with `Retry-After`.\n\nUse a file name from a submission's `screenshot_paths`. The answer is the image itself.\n\nKey scope: `read`.\n\noperationId: `getProofFile`"
+          },
+          "response": []
+        },
+        {
+          "id": "334e1e5c-49c2-513f-aa36-86f2f3adbb39",
+          "name": "Confirm a conversion (pays the worker)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversions"
+              ]
+            },
+            "description": "Confirm a conversion (pays the worker)\n\nFor a task posted with `verify_method: \"postback\"`. Each worker who claims it gets a personal link \u2014 your `verify_target` with `mw_click=<code>` added. Store that code when they sign up; when the sign-up is real, send it here and the worker is paid on the spot \u2014 after our account checks (one phone is one person): `status: \"held\"` means they held it for a person to decide, `checking: true` that they are still running and the payment follows them (webhook `submission.approved`). Safe to retry: a code that was already paid answers `already: true`. Paid work can still be checked later: ask for a fix (POST /submissions/{id}/revise) \u2014 calling this again with the same click within its time confirms the fix (`fix: \"fixed\"`) \u2014 or take the pay back as not done (POST /submissions/{id}/reverse), up to 30 days after it was paid. A worker's \"I've finished\" you neither confirm nor reject within 3 days is closed without pay. Needs the `conversions` scope.\n\nPostback tasks only: confirm a real sign-up with the worker's `mw_click` code. Confirming the same click again pays nothing more (`already: true`).\n\nKey scope: `conversions`.\n\noperationId: `confirmConversion`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"click\": \"mwc_0123456789abcdef0123456789abcdef\",\n  \"reference\": \"user-1001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "41c03a91-2910-558f-b5f5-2922ca0e9189",
+      "name": "Money",
+      "item": [
+        {
+          "id": "7f6b4a06-558d-586e-a563-42323937bf2b",
+          "name": "Balance and the 50 newest ledger entries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wallet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "wallet"
+              ]
+            },
+            "description": "Balance and the 50 newest ledger entries\n\nBalances in minor units: `available_minor` can fund tasks; `escrowed_minor` is reserved for your live tasks (their task budgets). Funds are added in crypto, with POST /deposits or on the website.\n\nKey scope: `read`.\n\noperationId: `getWallet`"
+          },
+          "response": []
+        },
+        {
+          "id": "18d7dc13-2111-5422-b2b4-b6206d4b27c5",
+          "name": "Your funding invoices, newest first",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deposits?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deposits"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "How many invoices to return, 1\u201350. A value outside the range is clamped to it."
+                }
+              ]
+            },
+            "description": "Your funding invoices, newest first\n\nYour crypto top-ups (from POST /deposits or the website), newest first, each with its status and, once one was chosen, the coin and network.\n\nKey scope: `read`.\n\noperationId: `listDeposits`"
+          },
+          "response": []
+        },
+        {
+          "id": "e3043c5c-938d-56ac-a041-bb0f1f293c82",
+          "name": "Add funds: open a funding invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deposits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deposits"
+              ]
+            },
+            "description": "Add funds: open a funding invoice\n\nAn invoice for `amount_minor` cents \u2014 at least `min_minor` (2000, GET /version `deposit_min_minor`), at most 100000000. Pay it on the gateway's checkout page (`pay_url`: any coin it supports), or from your own wallet: GET /deposits/{id}/currencies, then POST /deposits/{id}/address for one coin. Nothing is charged here; your balance grows when the payment is confirmed \u2014 GET /deposits/{id} then says `completed`. Asking again for the same amount within 15 minutes answers the same open invoice.\n\nNeeds the `fund` scope and counts toward the money limit; at most 30 invoices and addresses an hour from one network address (429 `too_many_attempts`).\n\nKey scope: `fund`.\n\noperationId: `createDeposit`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "02522509-2750-5c76-be40-2be6ab3a41e1",
+          "name": "One funding invoice",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deposits/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deposits",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Deposit id"
+                }
+              ]
+            },
+            "description": "One funding invoice\n\nOne of your funding invoices. An id that is not yours answers 404 `deposit_not_found`.\n\nKey scope: `read`.\n\noperationId: `getDeposit`"
+          },
+          "response": []
+        },
+        {
+          "id": "9b6a09fa-3a9a-5ae4-81a4-fb84818be573",
+          "name": "The coins an invoice can be paid in",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deposits/:id/currencies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deposits",
+                ":id",
+                "currencies"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Deposit id"
+                }
+              ]
+            },
+            "description": "The coins an invoice can be paid in\n\nFor an open funding invoice: each coin (`coin`, `name`, `isStablecoin`, `pricePerUnit`) with the networks it can be sent on (`code` \u2014 what POST /deposits/{id}/address takes as `network` \u2014 `displayName`, `minConfirm`, `estimatedTime`, `contractAddress`). An empty list means the gateway has no wallet ready.\n\nKey scope: `read`.\n\noperationId: `listDepositCurrencies`"
+          },
+          "response": []
+        },
+        {
+          "id": "2a65dc4b-6c6a-547c-b3cb-c367740f6dd8",
+          "name": "The address to pay an invoice in one coin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deposits/:id/address",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deposits",
+                ":id",
+                "address"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Deposit id"
+                }
+              ]
+            },
+            "description": "The address to pay an invoice in one coin\n\nLocks an open funding invoice to one coin and network (`currency` and `network`, a `code` from GET /deposits/{id}/currencies) and answers where to send it: `address`, a `tag` when the network needs a memo, `cryptoAmount` \u2014 the exact amount to send, as a string \u2014 `amountUsd`, `confirmations` and `expiresAt`. The address lasts about an hour; the invoice stays payable for days, so ask again for a fresh one. The same coin and network again answers the same address. Needs the `fund` scope and counts toward the money limit.\n\nKey scope: `fund`.\n\noperationId: `createDepositAddress`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "d50a6f90-91ba-56f3-ad51-1d666e8d5fc6",
+      "name": "Webhooks",
+      "item": [
+        {
+          "id": "352e9166-52cd-5d68-9c4d-45b67182123a",
+          "name": "Your webhook endpoints",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks"
+              ]
+            },
+            "description": "Your webhook endpoints\n\nEvery endpoint on this account, newest first, including any switched off (`active: false`, `disabled_at`) \u2014 by you (`disabled_reason: \"paused\"`) or after 50 failures in a row (`\"failing\"`) \u2014 and the event names you can subscribe to (`events`). A secret is shown only once, when its endpoint is created.\n\nKey scope: `read`.\n\noperationId: `listWebhooks`"
+          },
+          "response": []
+        },
+        {
+          "id": "0ebfe0d0-d126-50e6-928e-94e43a380036",
+          "name": "Add an endpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks"
+              ]
+            },
+            "description": "Add an endpoint\n\nWe POST each event you subscribe to, signed with the `secret` in this answer \u2014 the only time it is shown. An https URL on the public internet; up to five endpoints. Events: `submission.created`, `submission.approved`, `submission.rejected`, `submission.closed` (a worker's \"I've finished\" on a conversion task you neither confirmed nor rejected in time, closed without pay), `task.completed`, `task.moderation_changed`, `task.board_kind_changed`, `task.paused`, `task.resumed`, `dispute.opened` and `dispute.decided` (all of them when `events` is left out) \u2014 see the WebhookEvent schema. Change them later with PATCH /webhooks/{id}.\n\nKey scope: `tasks`.\n\noperationId: `createWebhook`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/microworker/webhook\",\n  \"events\": [\n    \"submission.created\",\n    \"submission.approved\",\n    \"submission.rejected\",\n    \"task.completed\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "ca1119e0-82a1-5054-bfd9-0debe21ee36b",
+          "name": "Remove an endpoint and its delivery log",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Webhook id"
+                }
+              ]
+            },
+            "description": "Remove an endpoint and its delivery log\n\nDeletes the endpoint and its delivery log; deliveries still waiting are dropped. An endpoint that is not yours answers 404 `webhook_not_found`.\n\nKey scope: `tasks`.\n\noperationId: `deleteWebhook`"
+          },
+          "response": []
+        },
+        {
+          "id": "47352176-d438-5b64-a071-0155e8466398",
+          "name": "Change an endpoint: its events, its address, on or off",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Webhook id"
+                }
+              ]
+            },
+            "description": "Change an endpoint: its events, its address, on or off\n\nSend any of `events`, `url` and `active`; the secret stays the same. `events`: the events it gets from now on (the names of POST /webhooks; at least one \u2014 400 `events_invalid` for an empty list, `validation_failed` for a name we do not send). `url`: the same checks as a new endpoint (400 `url_not_https`, `url_not_public`, `url_invalid`, `url_port`); deliveries still waiting go to the new address. `active: false` switches it off (`disabled_reason: \"paused\"`) \u2014 nothing is queued for it while it is off, and what was already waiting is sent once it is back on; `active: true` switches it on again, also one switched off after 50 failures in a row (its failure count starts over), while you have fewer than five endpoints on (409 `too_many_webhooks`). Answers the endpoint. An endpoint that is not yours answers 404 `webhook_not_found`.\n\nKey scope: `tasks`.\n\noperationId: `updateWebhook`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "75c64af3-7f3a-5c65-b3da-e28323df9579",
+          "name": "Send a test event \u2014 a ping, or a sample of any event \u2014 to one endpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:id/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                ":id",
+                "test"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Webhook id"
+                }
+              ]
+            },
+            "description": "Send a test event \u2014 a ping, or a sample of any event \u2014 to one endpoint\n\nQueues a test event, signed like every other event, to check your endpoint and your signature code. With no body it is a `ping`. With `type` (any event name, e.g. `submission.created`) it is a SAMPLE of that event: the same shape, headers and signature as the real one, made-up ids (task 1000001, submission 9000001) and `sample: true` in its `data` \u2014 so you can build your handler before any worker sends work. It goes out within a few seconds, whatever events the endpoint subscribed to; follow it in GET /webhooks/{id}/deliveries. An endpoint that is switched off (`active: false`) receives nothing: switch it on again with PATCH /webhooks/{id} (`active: true`).\n\nKey scope: `tasks`.\n\noperationId: `testWebhook`",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "214cc24a-71fd-5bff-bef6-01fb2576c773",
+          "name": "Recent deliveries to one endpoint",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/:id/deliveries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                ":id",
+                "deliveries"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Webhook id"
+                }
+              ]
+            },
+            "description": "Recent deliveries to one endpoint\n\nThe 30 newest deliveries to this endpoint: status (`pending`, `delivered` or `failed`), attempts, the last HTTP status your server answered and when the next retry is due. A delivery that fails is retried with backoff for about two days.\n\nKey scope: `read`.\n\noperationId: `listDeliveries`"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
