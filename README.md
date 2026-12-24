@@ -8,7 +8,7 @@ within seconds, and you pay only for approved work.
 - **Guide:** https://microworker.app/api-docs/guide/ · **Error codes:** https://microworker.app/api-docs/errors/
 - **API keys:** https://microworker.app/developers/
 - **OpenAPI 3.1:** https://microworker.app/api/v1/openapi.json (a copy is in [`openapi/`](openapi/))
-- **Status:** https://microworker-app.github.io/microworker/ (checked from GitHub about every 5 minutes; [`status/`](status/))
+- **Status:** https://status.microworker.app/ (checked from GitHub, and every minute by our own monitor; [`status/`](status/))
 
 ## Quickstart
 
