@@ -1,0 +1,6 @@
+{
+  "about": "Outages of 2 minutes or more that our own monitor saw, for the status page (status/check.mjs). UTC.",
+  "outages": [
+    { "from": "2026-12-24T06:31:28Z", "to": "2026-12-24T06:38:49Z" }
+  ]
+}
