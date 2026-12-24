@@ -1,6 +1,7 @@
-# The status page (https://microworker-app.github.io/microworker/): status/check.mjs checks microworker.app from GitHub's
-# servers about every 5 minutes and publishes the page with GitHub Pages. Nothing is committed: the history lives in the
-# published history.json. Needs Settings → Pages → Source: "GitHub Actions".
+# The status page (https://status.microworker.app/): status/check.mjs checks microworker.app from GitHub's servers and
+# publishes the page with GitHub Pages. It asks for a run every 5 minutes; GitHub starts one about every 30 to 60 minutes, so
+# the outages our own monitor saw are shown too. Nothing is committed: the history lives in the published history.json.
+# Needs Settings → Pages → Source: "GitHub Actions" and Custom domain: status.microworker.app.
 # GitHub pauses scheduled workflows in a public repository after 60 days without a commit: push something, or press
 # "Enable workflow" under Actions.
 name: Status
